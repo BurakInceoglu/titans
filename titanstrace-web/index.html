@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TitansTrace - EN 10204 3.1 Sertifika Doğrulama &amp; İzlenebilirlik Paneli</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Tarayıcı içi deterministik PDF metin çıkarımı ve örnek PDF üretimi (AI API yok, sunucuya dosya gönderilmez) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sol Koyu Grafit Menü -->
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <div class="sb-brand-name">TITANSTRACE</div>
+        <div class="sb-brand-tag">EN 10204 3.1 Doğrulama &amp; İzlenebilirlik</div>
+      </div>
+
+      <div class="sb-card">
+        <strong style="color:#FFFFFF;">ÇALIŞMA MODU: %100 İSTEMCİ TARAFLI</strong><br>
+        Deterministik doğrulama motoru tarayıcınızda çalışır.<br>
+        Harici AI API / bulut veri işleme yok.
+      </div>
+
+      <div class="sb-section">
+        <h3>Örnek Sertifika İndir (PDF)</h3>
+        <p class="sb-caption">
+          Canlı dosya yükleme testi için hazır EN 10204 3.1 PDF sertifikasını indirip tekrar yükleyin.
+        </p>
+        <label class="sb-label" for="sbGenSpec">Üretilecek Alaşım</label>
+        <select id="sbGenSpec" class="sb-select"></select>
+
+        <label class="sb-label" for="sbGenScenario">Test Senaryosu</label>
+        <select id="sbGenScenario" class="sb-select">
+          <option value="pass">Başarılı / Uygun (Kabul)</option>
+          <option value="fail">Hatalı / Sapmalı (Ret)</option>
+        </select>
+
+        <button id="sbDownloadBtn" type="button" class="sb-btn">Örnek EN 10204 3.1 PDF İndir</button>
+      </div>
+
+      <hr class="sb-divider">
+
+      <div class="sb-section">
+        <h3>İnceleme Geçmişi</h3>
+        <div id="histList" class="hist-list"></div>
+        <button id="clearHistBtn" type="button" class="sb-btn hidden" style="margin-top:8px;">
+          Oturum Geçmişini Temizle
+        </button>
+      </div>
+    </aside>
+
+    <!-- Ana Çalışma Alanı -->
+    <main class="main">
+      <header class="tt-header">
+        <div>
+          <h1 class="tt-header-title">TitansTrace - EN 10204 3.1 Sertifika Doğrulama &amp; İzlenebilirlik Paneli</h1>
+          <div class="tt-header-sub">Havacılık &amp; Savunma Kalite Güvence • Deterministik Şartname Karşılaştırma Sistemi</div>
+        </div>
+        <div class="tt-header-badge">İSTEMCİ TARAFLI • EN 10204 3.1</div>
+      </header>
+
+      <!-- Üst KPI Çubuğu -->
+      <section class="kpi-grid">
+        <div class="tt-kpi-card">
+          <div class="tt-kpi-label">İncelenen Sertifika</div>
+          <div id="kpiTotal" class="tt-kpi-value">0</div>
+          <div class="tt-kpi-note">Bu oturumda doğrulanan toplam MTC belgesi</div>
+        </div>
+        <div class="tt-kpi-card">
+          <div class="tt-kpi-label">Uygunluk Oranı</div>
+          <div id="kpiRate" class="tt-kpi-value">—</div>
+          <div id="kpiRateNote" class="tt-kpi-note">Kabul edilen sertifika yüzdesi (0/0)</div>
+        </div>
+        <div id="kpiRejectCard" class="tt-kpi-card">
+          <div class="tt-kpi-label">Kritik Sapma (Ret)</div>
+          <div id="kpiReject" class="tt-kpi-value">0</div>
+          <div class="tt-kpi-note">Tolerans dışı bulgu içeren reddedilen belge</div>
+        </div>
+      </section>
+
+      <!-- Sol Panel (Girdi) | Sağ Panel (Doğrulama Çıktısı) -->
+      <section class="workspace-grid">
+        <div>
+          <div class="tt-panel-title">Girdi — Belge ve Sipariş Şartnamesi</div>
+          <div class="panel-body">
+            <label class="field-label" for="specSelect">Hedef Sipariş Şartnamesi</label>
+            <select id="specSelect" class="field-select"></select>
+
+            <div id="specMini" class="tt-spec-mini"></div>
+
+            <label class="field-label">EN 10204 3.1 MTC (PDF) Yükle</label>
+            <div id="dropzone" class="dropzone" role="button" tabindex="0">
+              <div class="dropzone-title">PDF Dosyasını Buraya Sürükleyin veya Seçin</div>
+              <div class="dropzone-sub">Sadece tarayıcı içinde işlenir &bull; Sunucuya yüklenmez</div>
+              <input id="fileInput" type="file" accept="application/pdf,.pdf" class="hidden">
+            </div>
+
+            <div id="activeFileBox" class="active-file hidden"></div>
+            <div id="warningBox" class="inline-warning hidden"></div>
+
+            <button id="analyzeBtn" type="button" class="btn btn-primary">
+              Sertifikayı Analiz Et ve Eşleştir
+            </button>
+
+            <div class="demo-label">Hızlı Demo Modu (Tek Tıkla Test)</div>
+            <div class="demo-grid">
+              <button id="demoPassBtn" type="button" class="btn btn-secondary btn-pass">
+                Başarılı Demo Yükle
+              </button>
+              <button id="demoFailBtn" type="button" class="btn btn-secondary btn-fail">
+                Hatalı Demo Yükle (Sapma Testi)
+              </button>
+            </div>
+
+            <details>
+              <summary>Seçili Şartname Tolerans Tablosu</summary>
+              <div class="details-body">
+                <div class="table-wrap">
+                  <table class="tt-table" style="font-size:0.75rem; margin-bottom:0;">
+                    <thead>
+                      <tr>
+                        <th>Parametre</th>
+                        <th>Tür</th>
+                        <th>Min–Max Şart</th>
+                      </tr>
+                    </thead>
+                    <tbody id="specTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div>
+          <div class="tt-panel-title">Doğrulama Çıktısı — İzlenebilirlik ve Tolerans Raporu</div>
+          <div class="panel-body">
+            <div id="outputEmpty" class="tt-empty">
+              <div class="tt-empty-title">Doğrulama Raporu Hazır Değil</div>
+              <div class="tt-empty-desc">
+                Sol panelden bir <strong>EN 10204 3.1 PDF</strong> sertifikası yükleyip
+                <strong>"Sertifikayı Analiz Et ve Eşleştir"</strong> butonuna tıklayın veya
+                <strong>"Başarılı Demo Yükle"</strong> / <strong>"Hatalı Demo Yükle (Sapma Testi)"</strong>
+                seçenekleri ile sistemi anında test edin.
+              </div>
+            </div>
+            <div id="outputContent" class="hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="tt-footer">
+        <span><strong>TitansTrace</strong> — EN 10204 3.1 Sertifika Doğrulama &amp; İzlenebilirlik Paneli</span>
+        <span>Deterministik Kural Tabanlı Motor • Harici AI API / Bulut Veri İletişimi Yok</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="specs.js"></script>
+  <script src="pdf_gen.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
